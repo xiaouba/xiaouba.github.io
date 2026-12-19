@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Chinese personal blog (小藕霸霸的烂笔头) built with Hugo static site generator, using the PaperMod theme (git submodule at `themes/PaperMod`). Deployed to GitHub Pages at https://xiaouba.github.io/ via GitHub Actions.
+Chinese personal blog (小藕霸霸的烂笔头) built with Hugo static site generator, using the PaperMod theme (git submodule at `themes/PaperMod`). Deployed to GitHub Pages at https://blog.xiaouba.xyz/ via GitHub Actions.
 
 ## Key Commands
 
@@ -40,7 +40,7 @@ hugo new posts/文章名.md
 - **Archetypes**: `archetypes/posts.md` — template for `hugo new posts/...`, generates front matter with `draft: true`
 - **Theme**: PaperMod via git submodule — do not edit files in `themes/PaperMod/` directly
 - **CI/CD**: `.github/workflows/deploy-to-branch.yml` — on push to main, builds Hugo and deploys to `gh-pages` branch
-- **Publish scripts**: `publish.sh` is the primary Git Bash workflow; `publish.ps1` is a Windows fallback. Both validate front matter and run a local production build; Git commits and pushes are manual
+- **Publish scripts**: `publish.sh` is the primary cross-platform workflow (macOS, WSL Ubuntu, and Git Bash); `publish.ps1` is a Windows PowerShell fallback. Both validate front matter and run a local production build; Git commits and pushes are manual
 
 ## Post Front Matter Requirements
 

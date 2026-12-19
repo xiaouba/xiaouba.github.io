@@ -26,7 +26,8 @@ if command -v hugo >/dev/null 2>&1; then
   hugo new "posts/${name}.md" >&2
 else
   title="${name//-/ }"
-  date="$(date +%Y-%m-%dT%H:%M:%S%:z)"
+  raw_tz="$(date +%z)"
+  date="$(date +%Y-%m-%dT%H:%M:%S)${raw_tz:0:3}:${raw_tz:3:2}"
   cat > "$rel" <<FM
 ---
 title: "${title}"

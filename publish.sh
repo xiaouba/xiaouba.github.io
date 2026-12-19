@@ -89,9 +89,31 @@ extract_front_matter_value() {
   ' "$file"
 }
 
+parse_iso_epoch() {
+  local raw="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$raw" <<'PY' 2>/dev/null
+import sys
+from datetime import datetime
+
+raw = sys.argv[1].strip()
+if raw.endswith("Z"):
+    raw = raw[:-1] + "+00:00"
+dt = datetime.fromisoformat(raw)
+if dt.tzinfo is None:
+    dt = dt.astimezone()
+print(int(dt.timestamp()))
+PY
+    return $?
+  fi
+
+  raw="${raw/Z/+00:00}"
+  date -d "$raw" +%s 2>/dev/null
+}
+
 validate_file() {
   local file="$1"
-  local title draft raw_date date_epoch now_epoch
+  local title draft draft_lower raw_date date_epoch now_epoch
 
   if ! head -n 1 "$file" | grep -qx -- '---'; then
     VALIDATION_ERRORS+=("$file: 缺少 YAML front matter")
@@ -114,7 +136,8 @@ validate_file() {
   if [[ -z "$draft" ]]; then
     VALIDATION_ERRORS+=("$file: 缺少 draft 字段")
   else
-    case "${draft,,}" in
+    draft_lower="$(printf '%s' "$draft" | tr '[:upper:]' '[:lower:]')"
+    case "$draft_lower" in
       true|yes)
         VALIDATION_ERRORS+=("$file: draft=true，不能发布")
         ;;
@@ -126,8 +149,7 @@ validate_file() {
     return
   fi
 
-  raw_date="${raw_date/Z/+00:00}"
-  if ! date_epoch="$(date -d "$raw_date" +%s 2>/dev/null)"; then
+  if ! date_epoch="$(parse_iso_epoch "$raw_date")"; then
     VALIDATION_ERRORS+=("$file: date 无法解析（$raw_date）")
     return
   fi
@@ -140,9 +162,11 @@ validate_file() {
 
 append_unique() {
   local item
-  for item in "${CHECK_FILES[@]}"; do
-    [[ "$item" == "$1" ]] && return 0
-  done
+  if [[ ${#CHECK_FILES[@]} -gt 0 ]]; then
+    for item in "${CHECK_FILES[@]}"; do
+      [[ "$item" == "$1" ]] && return 0
+    done
+  fi
   CHECK_FILES+=("$1")
 }
 
