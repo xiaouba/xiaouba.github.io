@@ -1,47 +1,52 @@
 name: Deploy Hugo site to gh-pages branch
 
 on:
-  # 推送到主分支时触发
   push:
-    branches: ["main", "master"]
-  # 允许手动触发
+    branches: [main]
   workflow_dispatch:
 
-# 设置权限
 permissions:
   contents: write
 
-# 默认使用 bash
+concurrency:
+  group: hugo-pages
+  cancel-in-progress: true
+
 defaults:
   run:
     shell: bash
 
 jobs:
-  # 构建和部署任务
   deploy:
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
         with:
-          submodules: recursive  # 获取 Hugo 主题
-          fetch-depth: 0    # 获取完整历史
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 校验文章
+        run: |
+          python3 -m pip install -r requirements.txt
+          ./publish.sh --check
 
       - name: 设置 Hugo
         uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: 'latest'
+          hugo-version: '0.163.3'
           extended: true
 
       - name: 构建网站
         env:
           HUGO_ENVIRONMENT: production
           HUGO_ENV: production
-        run: |
-          hugo \
-            --gc \
-            --minify \
-            --baseURL "https://blog.xiaouba.xyz/"
+        run: hugo --gc --minify
 
       - name: 部署到 gh-pages 分支
         uses: peaceiris/actions-gh-pages@v4

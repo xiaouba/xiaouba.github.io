@@ -1,29 +1,20 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
-This repository is a Hugo blog. Main content lives in `content/`, with posts in `content/posts/` and the About page in `content/about/index.md`. Site configuration is in `hugo.yaml`, and new post templates come from `archetypes/posts.md`. Static assets belong in `static/`; Hugo-generated output is written to `public/` and should be treated as build output. The PaperMod theme is vendored as a Git submodule in `themes/PaperMod/`; prefer overriding layouts or assets in the root project rather than editing the submodule directly.
+## Project Structure
 
-## Build, Test, and Development Commands
-Use Hugo Extended locally.
+This is a Chinese Hugo blog at `~/xiaouba.github.io` on macOS and WSL. Read `README.md` for setup, writing, preview, and publishing. Posts live under `content/posts/`, including Hugo Page Bundles. The About page is `content/about/index.md`, settings are in `hugo.yaml`, and the post template is `archetypes/posts.md`. `themes/PaperMod/` is a Git submodule. Prefer project-level theme overrides. `public/` and `resources/_gen/` are generated output.
 
-- `hugo server -D`: run a local preview including drafts at `http://localhost:1313`
-- `hugo server`: preview only published content
-- `hugo --gc --minify`: production build with cleanup and minification
-- `hugo new posts/my-post.md`: create a new post from `archetypes/posts.md`
-- `./publish.sh --check --file "content/posts/文章名.md"`: validate front matter before publishing in Git Bash
-- `./publish.sh --file "content/posts/文章名.md"`: validate the post and run a local production build in Git Bash
-- `.\publish.ps1 -Check -File "content/posts/文章名.md"`: PowerShell fallback for Windows shells
-- `.\publish.ps1 -File "content/posts/文章名.md"`: PowerShell fallback for Windows shells
-- `.\new.ps1 文章名`: optional Windows helper for creating `content/posts/文章名.md`
+## Development and Validation
 
-## Coding Style & Naming Conventions
-Write content and UI copy in Chinese unless a file clearly requires English. Use YAML front matter with concise, lowercase keys such as `title`, `date`, `draft`, `tags`, and `categories`. Keep Markdown readable with short paragraphs and fenced code blocks. Post filenames should be kebab-case or descriptive Chinese titles, for example `book-reading-2603-活法.md`. Do not hand-edit files under `public/`.
+- `./new.sh 文章名` creates a draft. `./new.sh --bundle 文章名` creates a page bundle. Standard output contains the absolute path for Doom Emacs integration.
+- `hugo server -D` previews drafts and published content at `http://localhost:1313`.
+- `./publish.sh --check --file "content/posts/文章名.md"` validates a specific post for release.
+- `./publish.sh --check` validates changed posts or all posts when none changed, including valid drafts.
+- `./publish.sh --file "content/posts/文章名.md"` validates and runs a production build. `hugo --gc --minify` builds the site.
+- Install Python validation dependencies from `requirements.txt` in `.venv` using uv. Match the CI Hugo Extended version in `.github/workflows/deploy-to-branch.yml`.
 
-## Testing Guidelines
-There is no formal test suite in this repository. Validation is build-based: run `hugo --gc --minify` before opening a PR, and use `publish.sh --check` for post-level checks. Posts must have valid YAML front matter, `draft: false` before publishing, and a `date` that is not in the future.
+## Writing and Publishing
 
-## Commit & Pull Request Guidelines
-Recent history follows short, purpose-first commit messages such as `publish: update post`, `fix: update PaperMod submodule to valid commit`, or Chinese summaries like `更新配置与内容...`. Keep commits focused and use the `publish:` prefix for content releases when appropriate. PRs should include a brief description, affected paths, linked issue if applicable, and screenshots only when UI or theme output changes.
+Write content and UI in Chinese. Use UTF-8 and LF, YAML front matter, concise lowercase keys and descriptive filenames. Published posts require a nonempty title, valid date, and `draft: false`. Preserve existing URLs and use aliases if a published path must change. The public Git repository can contain public drafts and compressed article assets. Keep sensitive drafts and original assets in Dropbox.
 
-## Contributor Notes
-Treat `themes/PaperMod/` as external code. For site behavior changes, prefer project-level overrides in `layouts/`, `static/`, or `hugo.yaml`. `publish.sh` is the primary local publishing entrypoint, and neither script commits or pushes, so always review `git status` and stage all required files manually before publishing. If you change deployment behavior, also review `.github/workflows/`.
+Run relevant validation and a production build before release. Review Git status and the staged diff. Scripts do not commit or push. Commit messages should be focused, with `publish:` used for content releases where appropriate. Push to `main` triggers the GitHub Pages workflow. Review deployment configuration when modifying the workflow.

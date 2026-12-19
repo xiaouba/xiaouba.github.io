@@ -1,5 +1,5 @@
 ---
-title: "{{ replace .Name "-" " " | title }}"
+title: {{ replace .Name "-" " " | jsonify }}
 date: {{ .Date }}
 draft: true
 author: "小藕霸霸"
