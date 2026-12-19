@@ -1,4 +1,4 @@
-"""Validate Hugo post front matter and optionally build the blog."""
+"""Validate Hugo post front matter and local images, and optionally build the blog."""
 
 import argparse
 from datetime import date, datetime, time
@@ -6,6 +6,23 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import unquote, urlsplit
+
+# Code samples and comments may contain image syntax that is never rendered.
+IGNORED_MARKUP = re.compile(
+    r"^ {0,3}(?P<fence>`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|<!--.*?-->"
+    r"|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=ticks)(?!`)",
+    re.MULTILINE | re.DOTALL,
+)
+MARKDOWN_IMAGE = re.compile(
+    r"(?<!\\)!\[(?:\\.|[^\]\\])*\]\(\s*"
+    r"(?:<(?P<angle>[^>\n]+)>|(?P<plain>(?:[^\s()]|\([^\s()]*\))+))"
+)
+HTML_IMAGE = re.compile(
+    r"(?:<img|\{\{[<%]\s*figure)\s[^>]*?\bsrc\s*=\s*[\"'](?P<src>[^\"']+)[\"']",
+    re.IGNORECASE,
+)
 
 
 def git_paths(*args):
@@ -71,6 +88,48 @@ def parse_date(value):
     raise ValueError("date 必须是 ISO 日期或时间")
 
 
+def exact_file(root, relative):
+    """Match case exactly, because macOS does not but the Linux build does."""
+    current = root
+    for part in Path(relative).parts:
+        if part == ".." or not current.is_dir():
+            return False
+        if part not in {entry.name for entry in current.iterdir()}:
+            return False
+        current /= part
+    return current.is_file()
+
+
+def image_errors(path, body):
+    body = IGNORED_MARKUP.sub("", body)
+    images = [(match["angle"] or match["plain"], True)
+              for match in MARKDOWN_IMAGE.finditer(body)]
+    images += [(match["src"], False) for match in HTML_IMAGE.finditer(body)]
+
+    errors = []
+    for source, is_markdown in dict.fromkeys(images):
+        try:
+            url = urlsplit(source)
+        except ValueError:
+            errors.append(f"图片地址无效：{source}")
+            continue
+        if url.scheme.lower() in {"http", "https", "data"} or url.netloc:
+            continue
+        target = unquote(url.path)
+        relative = target.lstrip("/")
+        # PaperMod resolves Markdown images from the bundle, then from assets/.
+        if is_markdown and exact_file(Path("assets"), relative):
+            continue
+        if target.startswith("/"):
+            if not exact_file(Path("static"), relative):
+                errors.append(f"图片不存在：{source}（以 / 开头的图片应放在 static/）")
+        elif path.name != "index.md":
+            errors.append(f"普通文章不能引用同目录图片：{source}（请改用 --bundle 目录）")
+        elif not exact_file(path.parent, relative):
+            errors.append(f"图片不存在：{source}（请检查文件名和大小写）")
+    return errors
+
+
 def validate(path, *, require_published, yaml, loader):
     try:
         lines = path.read_text(encoding="utf-8-sig").splitlines()
@@ -100,11 +159,14 @@ def validate(path, *, require_published, yaml, loader):
             errors.append(f"date 是未来时间（{data['date']}）")
     except (ValueError, OverflowError, OSError) as exc:
         errors.append(f"date 无法解析（{exc}）")
+
+    if draft is not True:
+        errors.extend(image_errors(path, "\n".join(lines[end + 1:])))
     return errors, draft is True
 
 
 def main():
-    parser = argparse.ArgumentParser(description="检查 Hugo 文章 front matter 并构建站点")
+    parser = argparse.ArgumentParser(description="检查 Hugo 文章 front matter 和配图并构建站点")
     parser.add_argument("--check", action="store_true", help="仅校验，不构建")
     parser.add_argument("--file", type=Path, help="仅检查指定文章，要求 draft: false")
     args = parser.parse_args()
@@ -119,7 +181,7 @@ def main():
 
     errors = []
     drafts = 0
-    print("==> 检查文章 front matter（title/date/draft）...", flush=True)
+    print("==> 检查文章 front matter（title/date/draft）和配图...", flush=True)
     for path in paths:
         problems, is_draft = validate(path, require_published=args.file is not None,
                                       yaml=yaml, loader=loader)
@@ -129,7 +191,7 @@ def main():
         print("\n检查失败：", *[f"- {error}" for error in errors], sep="\n")
         return 2
 
-    print(f"front matter 检查通过，共 {len(paths)} 篇（含 {drafts} 篇草稿）。", flush=True)
+    print(f"文章检查通过，共 {len(paths)} 篇（含 {drafts} 篇草稿）。", flush=True)
     if args.check:
         return 0
 
