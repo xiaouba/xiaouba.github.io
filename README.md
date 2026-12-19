@@ -31,7 +31,7 @@ git status
 git pull --rebase
 ```
 
-使用 Doom Emacs `C-c y b` 输入文章标题，或运行：
+使用 Doom Emacs `C-c y b`（见下文），或运行：
 
 ```bash
 ./new.sh 文章名
@@ -64,18 +64,23 @@ GitHub Actions 在推送 `main` 后校验文章、构建网站，并部署到 `g
 gh run list --workflow deploy-to-branch.yml --limit 3
 ```
 
-## Doom Emacs 速查
+## 在 Doom Emacs 中写作和发布
 
-| 操作 | 快捷键 |
+在 Ghostty 或 WSL 终端中运行 `emst`（`emacsclient -t`）打开 Doom Emacs，以下操作无需离开编辑器。命令由 Doom 配置仓库的 `lisp/yjw-blog.el` 提供。
+
+| 快捷键 | 操作 |
 |---|---|
-| 新建并打开文章 | `C-c y b` |
-| 保存文章 | `C-x C-s` |
-| 打开 vterm | `C-c SPC o t` |
-| vterm normal state 收起 | `Esc` 后 `SPC o t` |
-| 打开 Magit | `C-c SPC g g`（正文），`Esc` 后 `SPC g g`（vterm） |
-| 暂存、提交、推送 | Magit `s`、`c c`、`C-c C-c`、`P p` |
+| `C-c y s` | 同步远端，不提交、不推送 |
+| `C-c y b` | 新建文章；`C-u C-c y b` 新建配图文章 |
+| `C-c y f` | 从列表打开文章，标出草稿 |
+| `C-c y v` / `C-c y k` | 启动并打开预览 / 停止预览 |
+| `C-c y c` | 校验当前文章 |
+| `C-c y w` | 提交并推送当前草稿（`wip:`） |
+| `C-c y p` | 确认后改为 `draft: false`，校验、构建、提交并推送 |
+| `C-c y d` | 查看部署状态 |
+| `C-c y g` | 打开 Magit 处理冲突或其他改动 |
 
-上述键位基于当前 Doom 配置。vterm 收起后，已启动的 Hugo 预览进程仍运行；需要停止时使用 `Ctrl+C`。
+存草稿和发布只提交当前文章或其 Page Bundle 目录，任一步失败即停止，过程见 `*blog*` buffer。上文的终端命令仍可单独使用。
 
 ## 维护
 
