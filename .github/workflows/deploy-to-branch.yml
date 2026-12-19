@@ -41,7 +41,7 @@ jobs:
           hugo \
             --gc \
             --minify \
-            --baseURL "https://xiaouba.github.io/"
+            --baseURL "https://blog.xiaouba.xyz/"
 
       - name: 部署到 gh-pages 分支
         uses: peaceiris/actions-gh-pages@v4
@@ -50,3 +50,4 @@ jobs:
           publish_dir: ./public
           publish_branch: gh-pages
           force_orphan: true
+          cname: blog.xiaouba.xyz
